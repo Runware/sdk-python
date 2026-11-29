@@ -1,9 +1,59 @@
 # Python Runware SDK
 
-> [!NOTE]
-> A new official SDK is available at [runware-python](https://github.com/runware/runware-python). It covers the full inference and utility surface with REST or WebSocket transports and gets all new features going forward. This library remains supported during the transition.
+> [!CAUTION]
+> **`runware` is deprecated and reaches end of life on 2027-01-31.** v0.5.25 is the final release. The package receives no further features, fixes or security updates after that date, and this repository is archived.
+> Migrate to the new official SDK, [`runware-sdk`](https://pypi.org/project/runware-sdk/) ([runware-python](https://github.com/runware/runware-python)). It covers the full inference and utility surface with REST or WebSocket transports and gets all new features. See [Migrating to runware-sdk](#migrating-to-runware-sdk) below.
 
 The Python Runware SDK is used to run image inference with the Runware API, powered by the Runware inference platform. It can be used to generate images with text-to-image and image-to-image. It also allows the use of an existing gallery of models or selecting any model or LoRA from the CivitAI gallery. The API also supports upscaling, background removal, inpainting and outpainting, and a series of other ControlNet models.
+
+## Migrating to runware-sdk
+
+The new SDK talks to the same Runware API with the same task parameters, so most request payloads carry over unchanged. What changes is the client surface: one `run()` method that takes the task as a dict, instead of a method and a request class per task. Full reference: [Python SDK docs](https://runware.ai/docs/tools/python).
+
+Both packages import as `runware`, so uninstall this one first. With both installed, they overwrite each other's files.
+
+```sh
+pip uninstall runware
+pip install runware-sdk
+```
+
+```python
+# Before: runware
+from runware import Runware, IImageInference
+
+runware = Runware(api_key="API_KEY")
+await runware.connect()
+images = await runware.imageInference(requestImage=IImageInference(
+    model="runware:101@1",
+    positivePrompt="A serene mountain landscape at sunset",
+    width=1024,
+    height=1024,
+))
+print(images[0].imageURL)
+
+# After: runware-sdk
+from runware import Runware
+
+async with Runware(api_key="API_KEY", transport="websocket") as client:  # or "rest"
+    images = await client.run({
+        "taskType": "imageInference",
+        "model": "runware:101@1",
+        "positivePrompt": "A serene mountain landscape at sunset",
+        "width": 1024,
+        "height": 1024,
+    })
+    print(images[0]["imageURL"])
+```
+
+| `runware` | `runware-sdk` |
+| --- | --- |
+| `Runware(api_key=...)`, then `connect()` and `disconnect()` | `Runware(api_key=..., transport="websocket" \| "rest")` as an `async with` block, or `connect()` and `disconnect()` |
+| `imageInference()`, `videoInference()`, `audioInference()`, `textInference()`, `inference3d()`, each with its `I...` request class | `client.run({"taskType": ..., "model": ..., ...})` with a plain dict. `taskType` can be left out for a model the SDK already knows. |
+| `imageCaption()`, `videoCaption()`, `imageBackgroundRemoval()`, `videoBackgroundRemoval()`, `imageUpscale()`, `videoUpscale()`, `imageVectorize()`, `promptEnhance()`, `training()` | `client.run({"taskType": ..., ...})` with the API task type: `caption`, `removeBackground`, `upscale`, `vectorize`, `promptEnhance` or `training`, for images and videos alike |
+| `uploadImage()`, `uploadMedia()` | `client.media_storage({"operation": "upload", "media": ...})` |
+| `modelSearch()`, `modelUpload()`, `getTaskDetails()`, `getResponse()` | `client.model_search()`, `client.model_upload()`, `client.get_task_details()`, `client.get_response()` |
+| Results as objects, such as `image.imageURL` | Results as dicts, such as `image["imageURL"]` |
+| A local file path as an input | Wrap it with `file_to_base64()` or `file_to_data_uri()` from `runware`. The new SDK never reads the filesystem on its own. |
 
 ## Get API Access
 

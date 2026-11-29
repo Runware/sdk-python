@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.25]
+
+### Deprecated
+
+- The package is deprecated and reaches end of life on 2027-01-31. This is the final release. Importing `runware` now emits a `DeprecationWarning` that points to `runware-sdk`. See [Migrating to runware-sdk](README.md#migrating-to-runware-sdk).
+
 ## [0.5.24]
 
 ### Added
